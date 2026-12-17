@@ -19,6 +19,7 @@ import { handlerRevoke } from "./api/revoke.js";
 
 import {
   handlerCreateChirp,
+  handlerDeleteChirp,
   handlerGetAllChirps,
   handlerGetChirp,
 } from "./api/chirps.js";
@@ -58,6 +59,7 @@ app.post("/api/revoke", handlerRevoke);
 app.post("/api/chirps", handlerCreateChirp);
 app.get("/api/chirps", handlerGetAllChirps);
 app.get("/api/chirps/:chirpId", handlerGetChirp);
+app.delete("/api/chirps/:chirpId", handlerDeleteChirp);
 
 // Admin endpoints
 app.get("/admin/metrics", handlerMetrics);
