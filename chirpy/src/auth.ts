@@ -94,6 +94,33 @@ export function getBearerToken(req: Request): string {
   return extractBearerToken(req.get("Authorization"));
 }
 
+export function getAPIKey(req: Request): string {
+  const authorization = req.get("Authorization");
+
+  if (!authorization) {
+    throw new BadRequestError("API key is missing");
+  }
+
+  const parts = authorization.trim().split(/\s+/);
+
+  if (
+    parts.length !== 2 ||
+    parts[0].toLowerCase() !== "apikey"
+  ) {
+    throw new BadRequestError(
+      "Authorization header must use the ApiKey scheme",
+    );
+  }
+
+  const key = parts[1].trim();
+
+  if (key.length === 0) {
+    throw new BadRequestError("API key is missing");
+  }
+
+  return key;
+}
+
 export function makeRefreshToken(): string {
   return crypto.randomBytes(32).toString("hex");
 }

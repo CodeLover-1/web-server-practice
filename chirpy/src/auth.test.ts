@@ -7,6 +7,7 @@ import {
   validateJWT,
   extractBearerToken,
   getBearerToken,
+  getAPIKey,
   makeRefreshToken,
 } from "./auth.js";
 import { BadRequestError } from "./api/errors.js";
@@ -131,6 +132,52 @@ describe("Request Bearer Token", () => {
     } as unknown as Request;
 
     expect(() => getBearerToken(req)).toThrow(BadRequestError);
+  });
+});
+
+describe("Request API Key", () => {
+  const key = "f271c81ff7084ee5b99a5091b42d486e";
+
+  const makeRequest = (authorization: string | undefined) =>
+    ({
+      get: (name: string) =>
+        name.toLowerCase() === "authorization"
+          ? authorization
+          : undefined,
+    }) as unknown as Request;
+
+  it("should extract the API key from the Authorization header", () => {
+    expect(getAPIKey(makeRequest(`ApiKey ${key}`))).toBe(key);
+  });
+
+  it("should handle extra whitespace and scheme casing", () => {
+    expect(
+      getAPIKey(makeRequest(`  apikey    ${key}   `)),
+    ).toBe(key);
+  });
+
+  it("should throw BadRequestError when the header is missing", () => {
+    expect(() => getAPIKey(makeRequest(undefined))).toThrow(
+      BadRequestError,
+    );
+    expect(() => getAPIKey(makeRequest(""))).toThrow(
+      BadRequestError,
+    );
+  });
+
+  it("should throw BadRequestError for non-ApiKey schemes", () => {
+    expect(() => getAPIKey(makeRequest(`Bearer ${key}`))).toThrow(
+      BadRequestError,
+    );
+  });
+
+  it("should throw BadRequestError when the key is empty", () => {
+    expect(() => getAPIKey(makeRequest("ApiKey"))).toThrow(
+      BadRequestError,
+    );
+    expect(() => getAPIKey(makeRequest("ApiKey   "))).toThrow(
+      BadRequestError,
+    );
   });
 });
 

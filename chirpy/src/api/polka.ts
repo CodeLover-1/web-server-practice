@@ -2,7 +2,12 @@
 import { Request, Response } from "express";
 
 import { upgradeUserToChirpyRed } from "../db/queries/users.js";
-import { NotFoundError } from "./errors.js";
+import { getAPIKey } from "../auth.js";
+import { config } from "../config.js";
+import {
+  NotFoundError,
+  UnauthorizedError,
+} from "./errors.js";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -11,6 +16,17 @@ export async function handlerPolkaWebhook(
   req: Request,
   res: Response,
 ): Promise<void> {
+  let apiKey: string;
+  try {
+    apiKey = getAPIKey(req);
+  } catch {
+    throw new UnauthorizedError("Invalid API key");
+  }
+
+  if (apiKey !== config.api.polkaKey) {
+    throw new UnauthorizedError("Invalid API key");
+  }
+
   const { event, data } = req.body ?? {};
 
   if (event !== "user.upgraded") {
