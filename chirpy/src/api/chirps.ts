@@ -5,6 +5,11 @@ import {
   getAllChirps,
   getChirp,
 } from "../db/queries/chirps.js";
+import {
+  getBearerToken,
+  validateJWT,
+} from "../auth.js";
+import { config } from "../config.js";
 
 const MAX_CHIRP_LENGTH = 140;
 
@@ -18,9 +23,12 @@ export async function handlerCreateChirp(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const { body, userId } = req.body;
+  const token = getBearerToken(req);
+  const userId = validateJWT(token, config.api.jwtSecret);
 
-  if (typeof body !== "string" || typeof userId !== "string") {
+  const { body } = req.body;
+
+  if (typeof body !== "string") {
     res.status(400).json({
       error: "Invalid chirp",
     });

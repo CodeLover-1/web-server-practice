@@ -2,19 +2,26 @@
 import { Request, Response } from "express";
 
 import { getUserByEmail } from "../db/queries/users.js";
-import { checkPasswordHash } from "../auth.js";
+import { checkPasswordHash, makeJWT } from "../auth.js";
+import { config } from "../config.js";
 import { users } from "../db/schema.js";
+
+const DEFAULT_EXPIRES_IN_SECONDS = 60 * 60;
 
 type UserResponse = Omit<
   typeof users.$inferSelect,
   "hashedPassword"
 >;
 
+type LoginResponse = UserResponse & {
+  token: string;
+};
+
 export async function handlerLogin(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const { email, password } = req.body;
+  const { email, password, expiresInSeconds } = req.body;
 
   if (
     typeof email !== "string" ||
@@ -48,11 +55,27 @@ export async function handlerLogin(
       return;
     }
 
-    const userResponse: UserResponse = {
+    const expiresIn =
+      typeof expiresInSeconds === "number" &&
+      Number.isFinite(expiresInSeconds)
+        ? Math.min(
+            expiresInSeconds,
+            DEFAULT_EXPIRES_IN_SECONDS,
+          )
+        : DEFAULT_EXPIRES_IN_SECONDS;
+
+    const token = makeJWT(
+      user.id,
+      expiresIn,
+      config.api.jwtSecret,
+    );
+
+    const userResponse: LoginResponse = {
       id: user.id,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       email: user.email,
+      token,
     };
 
     res.status(200).json(userResponse);

@@ -1,8 +1,12 @@
+import type { Request } from "express";
 import argon2 from "argon2";
 import jwt from "jsonwebtoken";
 import type { JwtPayload } from "jsonwebtoken";
 
-import { BadRequestError } from "./api/errors.js";
+import {
+  BadRequestError,
+  UnauthorizedError,
+} from "./api/errors.js";
 
 export async function hashPassword(
   password: string,
@@ -46,7 +50,9 @@ export function validateJWT(
     });
   } catch (err) {
     const reason = err instanceof Error ? err.message : "unknown error";
-    throw new Error(`Invalid or expired token: ${reason}`);
+    throw new UnauthorizedError(
+      `Invalid or expired token: ${reason}`,
+    );
   }
 
   if (
@@ -54,7 +60,7 @@ export function validateJWT(
     typeof decoded.sub !== "string" ||
     decoded.sub.length === 0
   ) {
-    throw new Error("Invalid token: missing subject");
+    throw new UnauthorizedError("Invalid token: missing subject");
   }
 
   return decoded.sub;
@@ -81,4 +87,8 @@ export function extractBearerToken(
   }
 
   return token;
+}
+
+export function getBearerToken(req: Request): string {
+  return extractBearerToken(req.get("Authorization"));
 }

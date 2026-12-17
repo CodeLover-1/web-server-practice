@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeAll } from "vitest";
+import type { Request } from "express";
 import {
   hashPassword,
   checkPasswordHash,
   makeJWT,
   validateJWT,
   extractBearerToken,
+  getBearerToken,
 } from "./auth.js";
 import { BadRequestError } from "./api/errors.js";
 
@@ -105,5 +107,28 @@ describe("Bearer Token Extraction", () => {
       BadRequestError,
     );
     expect(() => extractBearerToken(token)).toThrow(BadRequestError);
+  });
+});
+
+describe("Request Bearer Token", () => {
+  const token = "header.payload.signature";
+
+  it("should return the token from the Authorization header", () => {
+    const req = {
+      get: (name: string) =>
+        name.toLowerCase() === "authorization"
+          ? `Bearer ${token}`
+          : undefined,
+    } as unknown as Request;
+
+    expect(getBearerToken(req)).toBe(token);
+  });
+
+  it("should throw BadRequestError when the header is absent", () => {
+    const req = {
+      get: () => undefined,
+    } as unknown as Request;
+
+    expect(() => getBearerToken(req)).toThrow(BadRequestError);
   });
 });
