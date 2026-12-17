@@ -1,5 +1,6 @@
-
 import argon2 from "argon2";
+import jwt from "jsonwebtoken";
+import type { JwtPayload } from "jsonwebtoken";
 
 export async function hashPassword(
   password: string,
@@ -12,4 +13,47 @@ export async function checkPasswordHash(
   hash: string,
 ): Promise<boolean> {
   return await argon2.verify(hash, password);
+}
+
+type payload = Pick<JwtPayload, "iss" | "sub" | "iat" | "exp">;
+
+export function makeJWT(
+  userID: string,
+  expiresIn: number,
+  secret: string,
+): string {
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const claims: payload = {
+    iss: "chirpy",
+    sub: userID,
+    iat: issuedAt,
+    exp: issuedAt + expiresIn,
+  };
+
+  return jwt.sign(claims, secret, { algorithm: "HS256" });
+}
+
+export function validateJWT(
+  tokenString: string,
+  secret: string,
+): string {
+  let decoded: string | JwtPayload;
+  try {
+    decoded = jwt.verify(tokenString, secret, {
+      algorithms: ["HS256"],
+    });
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : "unknown error";
+    throw new Error(`Invalid or expired token: ${reason}`);
+  }
+
+  if (
+    typeof decoded === "string" ||
+    typeof decoded.sub !== "string" ||
+    decoded.sub.length === 0
+  ) {
+    throw new Error("Invalid token: missing subject");
+  }
+
+  return decoded.sub;
 }
