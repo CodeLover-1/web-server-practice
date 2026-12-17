@@ -87,7 +87,14 @@ export async function handlerGetAllChirps(
     authorId = authorIdQuery;
   }
 
-  const chirps = await getAllChirps(authorId);
+  let sort: "asc" | "desc" = "asc";
+  const sortQuery = req.query.sort;
+
+  if (typeof sortQuery === "string" && sortQuery === "desc") {
+    sort = "desc";
+  }
+
+  const chirps = await getAllChirps(authorId, sort);
 
   res.status(200).json(chirps);
 }
