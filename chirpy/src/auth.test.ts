@@ -7,6 +7,7 @@ import {
   validateJWT,
   extractBearerToken,
   getBearerToken,
+  makeRefreshToken,
 } from "./auth.js";
 import { BadRequestError } from "./api/errors.js";
 
@@ -130,5 +131,18 @@ describe("Request Bearer Token", () => {
     } as unknown as Request;
 
     expect(() => getBearerToken(req)).toThrow(BadRequestError);
+  });
+});
+
+describe("Refresh Token Generation", () => {
+  it("should return a 64-character hex string", () => {
+    const token = makeRefreshToken();
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("should generate unique tokens", () => {
+    const first = makeRefreshToken();
+    const second = makeRefreshToken();
+    expect(first).not.toBe(second);
   });
 });

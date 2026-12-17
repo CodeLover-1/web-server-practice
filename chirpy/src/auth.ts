@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import type { Request } from "express";
 import argon2 from "argon2";
 import jwt from "jsonwebtoken";
@@ -91,4 +92,8 @@ export function extractBearerToken(
 
 export function getBearerToken(req: Request): string {
   return extractBearerToken(req.get("Authorization"));
+}
+
+export function makeRefreshToken(): string {
+  return crypto.randomBytes(32).toString("hex");
 }

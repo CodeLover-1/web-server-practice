@@ -2,11 +2,17 @@
 import { Request, Response } from "express";
 
 import { getUserByEmail } from "../db/queries/users.js";
-import { checkPasswordHash, makeJWT } from "../auth.js";
+import { createRefreshToken } from "../db/queries/refreshTokens.js";
+import {
+  checkPasswordHash,
+  makeJWT,
+  makeRefreshToken,
+} from "../auth.js";
 import { config } from "../config.js";
 import { users } from "../db/schema.js";
 
-const DEFAULT_EXPIRES_IN_SECONDS = 60 * 60;
+const ACCESS_TOKEN_EXPIRES_IN_SECONDS = 60 * 60;
+const REFRESH_TOKEN_EXPIRES_IN_MS = 60 * 24 * 60 * 60 * 1000;
 
 type UserResponse = Omit<
   typeof users.$inferSelect,
@@ -15,13 +21,14 @@ type UserResponse = Omit<
 
 type LoginResponse = UserResponse & {
   token: string;
+  refreshToken: string;
 };
 
 export async function handlerLogin(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const { email, password, expiresInSeconds } = req.body;
+  const { email, password } = req.body;
 
   if (
     typeof email !== "string" ||
@@ -55,20 +62,21 @@ export async function handlerLogin(
       return;
     }
 
-    const expiresIn =
-      typeof expiresInSeconds === "number" &&
-      Number.isFinite(expiresInSeconds)
-        ? Math.min(
-            expiresInSeconds,
-            DEFAULT_EXPIRES_IN_SECONDS,
-          )
-        : DEFAULT_EXPIRES_IN_SECONDS;
-
     const token = makeJWT(
       user.id,
-      expiresIn,
+      ACCESS_TOKEN_EXPIRES_IN_SECONDS,
       config.api.jwtSecret,
     );
+
+    const refreshToken = makeRefreshToken();
+    await createRefreshToken({
+      token: refreshToken,
+      userId: user.id,
+      expiresAt: new Date(
+        Date.now() + REFRESH_TOKEN_EXPIRES_IN_MS,
+      ),
+      revokedAt: null,
+    });
 
     const userResponse: LoginResponse = {
       id: user.id,
@@ -76,6 +84,7 @@ export async function handlerLogin(
       updatedAt: user.updatedAt,
       email: user.email,
       token,
+      refreshToken,
     };
 
     res.status(200).json(userResponse);
