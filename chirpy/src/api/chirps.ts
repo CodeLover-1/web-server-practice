@@ -68,11 +68,26 @@ export async function handlerCreateChirp(
   res.status(201).json(chirp);
 }
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function handlerGetAllChirps(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const chirps = await getAllChirps();
+  let authorId: string | undefined;
+  const authorIdQuery = req.query.authorId;
+
+  if (typeof authorIdQuery === "string" && authorIdQuery.length > 0) {
+    if (!UUID_PATTERN.test(authorIdQuery)) {
+      res.status(200).json([]);
+      return;
+    }
+
+    authorId = authorIdQuery;
+  }
+
+  const chirps = await getAllChirps(authorId);
 
   res.status(200).json(chirps);
 }
