@@ -1,8 +1,22 @@
+
+import type { MigrationConfig } from "drizzle-orm/migrator";
+
 process.loadEnvFile();
 
 type APIConfig = {
   fileServerHits: number;
-  dbURL: string;
+  port: number;
+  platform: string;
+};
+
+type DBConfig = {
+  url: string;
+  migrationConfig: MigrationConfig;
+};
+
+type Config = {
+  api: APIConfig;
+  db: DBConfig;
 };
 
 function envOrThrow(key: string): string {
@@ -15,7 +29,18 @@ function envOrThrow(key: string): string {
   return value;
 }
 
-export const config: APIConfig = {
-  fileServerHits: 0,
-  dbURL: envOrThrow("DB_URL"),
+const migrationConfig: MigrationConfig = {
+  migrationsFolder: "./src/db/migrations",
+};
+
+export const config: Config = {
+  api: {
+    fileServerHits: 0,
+    port: Number(envOrThrow("PORT")),
+    platform: envOrThrow("PLATFORM"),
+  },
+  db: {
+    url: envOrThrow("DB_URL"),
+    migrationConfig,
+  },
 };

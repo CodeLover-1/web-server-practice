@@ -1,16 +1,39 @@
+
 import express from "express";
+import postgres from "postgres";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+
+import { config } from "./config.js";
 
 import { handlerReadiness } from "./api/readiness.js";
 import { handlerMetrics } from "./api/metrics.js";
 import { handlerReset } from "./api/reset.js";
-import { handlerValidateChirp } from "./api/validateChirp.js";
+import { handlerCreateUser } from "./api/users.js";
+import { handlerLogin } from "./api/login.js";
+
+import {
+  handlerCreateChirp,
+  handlerGetAllChirps,
+  handlerGetChirp,
+} from "./api/chirps.js";
 
 import { middlewareLogResponse } from "./middleware/logResponses.js";
 import { middlewareMetricsInc } from "./middleware/metrics.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
+// Run database migrations before starting the server
+const migrationClient = postgres(config.db.url, { max: 1 });
+
+await migrate(
+  drizzle(migrationClient),
+  config.db.migrationConfig
+);
+
+await migrationClient.end();
+
+// Create Express application
 const app = express();
-const PORT = 8080;
 
 // Parse incoming JSON request bodies
 app.use(express.json());
@@ -20,7 +43,13 @@ app.use(middlewareLogResponse);
 
 // API endpoints
 app.get("/api/healthz", handlerReadiness);
-app.post("/api/validate_chirp", handlerValidateChirp);
+
+app.post("/api/users", handlerCreateUser);
+app.post("/api/login", handlerLogin);
+
+app.post("/api/chirps", handlerCreateChirp);
+app.get("/api/chirps", handlerGetAllChirps);
+app.get("/api/chirps/:chirpId", handlerGetChirp);
 
 // Admin endpoints
 app.get("/admin/metrics", handlerMetrics);
@@ -35,6 +64,9 @@ app.use("/app", express.static("./src/app"));
 // Error-handling middleware must be last
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`Server is running at http://localhost:${PORT}`);
+// Start server
+app.listen(config.api.port, () => {
+  console.log(
+    `Server is running at http://localhost:${config.api.port}`
+  );
 });

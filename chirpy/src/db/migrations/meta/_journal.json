@@ -8,6 +8,20 @@
       "when": 1797492451223,
       "tag": "0000_tough_mother_askani",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797497864061,
+      "tag": "0001_bright_amphibian",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797498876813,
+      "tag": "0002_careful_mockingbird",
+      "breakpoints": true
     }
   ]
 }

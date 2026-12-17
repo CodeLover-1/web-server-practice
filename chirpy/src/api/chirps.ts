@@ -1,0 +1,89 @@
+
+import { Request, Response } from "express";
+import {
+  createChirp,
+  getAllChirps,
+  getChirp,
+} from "../db/queries/chirps.js";
+
+const MAX_CHIRP_LENGTH = 140;
+
+const profaneWords = [
+  "kerfuffle",
+  "sharbert",
+  "fornax",
+];
+
+export async function handlerCreateChirp(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const { body, userId } = req.body;
+
+  if (typeof body !== "string" || typeof userId !== "string") {
+    res.status(400).json({
+      error: "Invalid chirp",
+    });
+    return;
+  }
+
+  if (body.length > MAX_CHIRP_LENGTH) {
+    res.status(400).json({
+      error: "Chirp is too long. Max length is 140",
+    });
+    return;
+  }
+
+  const words = body.split(" ");
+
+  const cleanedWords = words.map((word: string) => {
+    if (profaneWords.includes(word.toLowerCase())) {
+      return "****";
+    }
+
+    return word;
+  });
+
+  const cleanedBody = cleanedWords.join(" ");
+
+  const chirp = await createChirp({
+    body: cleanedBody,
+    userId,
+  });
+
+  res.status(201).json(chirp);
+}
+
+export async function handlerGetAllChirps(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const chirps = await getAllChirps();
+
+  res.status(200).json(chirps);
+}
+
+export async function handlerGetChirp(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const chirpId = req.params.chirpId;
+
+  if (typeof chirpId !== "string") {
+    res.status(404).json({
+      error: "Chirp not found",
+    });
+    return;
+  }
+
+  const chirp = await getChirp(chirpId);
+
+  if (!chirp) {
+    res.status(404).json({
+      error: "Chirp not found",
+    });
+    return;
+  }
+
+  res.status(200).json(chirp);
+}
