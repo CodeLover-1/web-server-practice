@@ -1,5 +1,6 @@
 
 import {
+  boolean,
   pgTable,
   timestamp,
   varchar,
@@ -26,6 +27,10 @@ export const users = pgTable("users", {
   hashedPassword: varchar("hashed_password", { length: 255 })
     .notNull()
     .default("unset"),
+
+  isChirpyRed: boolean("is_chirpy_red")
+    .notNull()
+    .default(false),
 });
 
 export type NewUser = typeof users.$inferInsert;

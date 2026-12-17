@@ -16,6 +16,7 @@ import {
 import { handlerLogin } from "./api/login.js";
 import { handlerRefresh } from "./api/refresh.js";
 import { handlerRevoke } from "./api/revoke.js";
+import { handlerPolkaWebhook } from "./api/polka.js";
 
 import {
   handlerCreateChirp,
@@ -60,6 +61,9 @@ app.post("/api/chirps", handlerCreateChirp);
 app.get("/api/chirps", handlerGetAllChirps);
 app.get("/api/chirps/:chirpId", handlerGetChirp);
 app.delete("/api/chirps/:chirpId", handlerDeleteChirp);
+
+// Webhooks
+app.post("/api/polka/webhooks", handlerPolkaWebhook);
 
 // Admin endpoints
 app.get("/admin/metrics", handlerMetrics);
