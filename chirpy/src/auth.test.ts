@@ -4,7 +4,9 @@ import {
   checkPasswordHash,
   makeJWT,
   validateJWT,
+  extractBearerToken,
 } from "./auth.js";
+import { BadRequestError } from "./api/errors.js";
 
 describe("Password Hashing", () => {
   const password1 = "correctPassword123!";
@@ -61,5 +63,47 @@ describe("JWT Creation and Validation", () => {
 
   it("should reject a malformed token", () => {
     expect(() => validateJWT("not.a.valid.jwt", secret)).toThrow();
+  });
+});
+
+describe("Bearer Token Extraction", () => {
+  const token = "header.payload.signature";
+
+  it("should extract the token from a valid Bearer header", () => {
+    expect(extractBearerToken(`Bearer ${token}`)).toBe(token);
+  });
+
+  it("should handle extra whitespace around the header and token", () => {
+    expect(extractBearerToken(`   Bearer    ${token}   `)).toBe(token);
+  });
+
+  it("should accept the scheme case-insensitively", () => {
+    expect(extractBearerToken(`bearer ${token}`)).toBe(token);
+  });
+
+  it("should throw BadRequestError for non-Bearer schemes", () => {
+    expect(() => extractBearerToken(`Basic ${token}`)).toThrow(
+      BadRequestError,
+    );
+  });
+
+  it("should throw BadRequestError when the header is missing", () => {
+    expect(() => extractBearerToken(undefined)).toThrow(BadRequestError);
+    expect(() => extractBearerToken("")).toThrow(BadRequestError);
+    expect(() => extractBearerToken("   ")).toThrow(BadRequestError);
+  });
+
+  it("should throw BadRequestError when the token is empty", () => {
+    expect(() => extractBearerToken("Bearer")).toThrow(BadRequestError);
+    expect(() => extractBearerToken("Bearer    ")).toThrow(
+      BadRequestError,
+    );
+  });
+
+  it("should throw BadRequestError for malformed headers with extra parts", () => {
+    expect(() => extractBearerToken(`Bearer ${token} extra`)).toThrow(
+      BadRequestError,
+    );
+    expect(() => extractBearerToken(token)).toThrow(BadRequestError);
   });
 });

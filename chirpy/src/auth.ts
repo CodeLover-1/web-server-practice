@@ -2,6 +2,8 @@ import argon2 from "argon2";
 import jwt from "jsonwebtoken";
 import type { JwtPayload } from "jsonwebtoken";
 
+import { BadRequestError } from "./api/errors.js";
+
 export async function hashPassword(
   password: string,
 ): Promise<string> {
@@ -56,4 +58,27 @@ export function validateJWT(
   }
 
   return decoded.sub;
+}
+
+export function extractBearerToken(
+  authorization: string | undefined,
+): string {
+  if (!authorization) {
+    throw new BadRequestError("Authorization header is missing");
+  }
+
+  const parts = authorization.trim().split(/\s+/);
+
+  if (parts.length !== 2 || parts[0].toLowerCase() !== "bearer") {
+    throw new BadRequestError(
+      "Authorization header must use the Bearer scheme",
+    );
+  }
+
+  const token = parts[1].trim();
+  if (token.length === 0) {
+    throw new BadRequestError("Bearer token is missing");
+  }
+
+  return token;
 }
